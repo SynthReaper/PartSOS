@@ -1,0 +1,17 @@
+SHREE GANESH PRECISION WORKS — HINGNA MIDC PLOT E-24 (DEMO SAMPLE),,,,
+MAINTENANCE STORE SPARES REGISTER — UPDATED BY STOREKEEPER,,,,
+Item Particulars,Rack / Bin,Stock Qty,Last Checked,Remarks
+6205 2rs skf c3,R1-A4,4,2026-12-12,Main press motor
+Brg 6205-RS nbc,R1-A5,6,2026-11-02,Single/double seal verify on box
+FAG 6205-C-2HRS-C3,R1-A6,2,2026-12-14,Factory sealed box
+NSK 6205DDU C3,R1-A7,3,2026-12-13,Stuck-together suffix test
+NTN 6205LLU/C3,R1-A8,2,2026-12-10,Japan lot
+6206-2Z SKF C3,R1-B1,5,2026-12-01,Different bore (30mm) - must block for 6205
+6306 2RS1 SKF C3,R1-B4,2,2026-10-15,Old stock >30d stale ping
+Fenner B-54 V belt,R2-C2,8,2026-12-11,Compressor drive
+Pix B54 belt 17x1372 Li,R2-C3,4,2026-12-08,Metric equivalent to B-54
+Gates A42 belt,R2-C8,5,2026-11-28,Cooling fan
+Prox sensor M12 PNP NO 4mm 24VDC flush,E-04,3,2026-12-13,Conveyor limit
+Autonics PR12-2DN,E-05,2,2026-12-14,M12 NPN NO 2mm flush (equiv Omron E2E-X2ME1)
+Omron E2E-X2MF1,E-06,2,2026-12-10,M12 PNP NO 2mm flush - must block NPN query
+Hydraulic oil ISO VG 68 20L,Y-01,1,2026-12-09,Non-catalog fluid (flags unresolved)
