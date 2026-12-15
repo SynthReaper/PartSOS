@@ -1,9 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#0F172A"/>
-  <circle cx="32" cy="32" r="21" fill="none" stroke="#F59E0B" stroke-width="5"/>
-  <circle cx="32" cy="32" r="9" fill="none" stroke="#F8FAFC" stroke-width="4"/>
-  <circle cx="32" cy="11" r="3.5" fill="#EF4444"/>
-  <circle cx="53" cy="32" r="3" fill="#F59E0B"/>
-  <circle cx="32" cy="53" r="3" fill="#F59E0B"/>
-  <circle cx="11" cy="32" r="3" fill="#F59E0B"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Industrial graphite base with crisp chamfered frame -->
+  <rect x="2" y="2" width="60" height="60" rx="6" fill="#161614" stroke="#D9480F" stroke-width="3"/>
+  <rect x="7" y="7" width="50" height="50" rx="3" stroke="#383630" stroke-width="1"/>
+
+  <!-- Precision Bearing Outer & Inner Races -->
+  <circle cx="32" cy="32" r="20" stroke="#F4F1EA" stroke-width="3.2"/>
+  <circle cx="32" cy="32" r="10.5" stroke="#F4F1EA" stroke-width="2.6"/>
+
+  <!-- Ball Elements (7 steel balls + 1 Safety Orange SOS beacon at 12 o'clock) -->
+  <circle cx="32" cy="12" r="4" fill="#D9480F" stroke="#161614" stroke-width="1.2"/>
+  <circle cx="46.1" cy="17.9" r="3" fill="#F4F1EA"/>
+  <circle cx="52" cy="32" r="3" fill="#F4F1EA"/>
+  <circle cx="46.1" cy="46.1" r="3" fill="#F4F1EA"/>
+  <circle cx="32" cy="52" r="3" fill="#F4F1EA"/>
+  <circle cx="17.9" cy="46.1" r="3" fill="#F4F1EA"/>
+  <circle cx="12" cy="32" r="3" fill="#F4F1EA"/>
+  <circle cx="17.9" cy="17.9" r="3" fill="#F4F1EA"/>
+
+  <!-- Center Bore SOS Crosshair -->
+  <line x1="32" y1="25.5" x2="32" y2="38.5" stroke="#D9480F" stroke-width="2.8" stroke-linecap="square"/>
+  <line x1="25.5" y1="32" x2="38.5" y2="32" stroke="#D9480F" stroke-width="2.8" stroke-linecap="square"/>
 </svg>

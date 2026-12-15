@@ -1,10 +1,24 @@
+import type { RequesterProfile } from '../data/localStore';
 import type { Holder, SosRequest, StockRecord } from '../engine/types';
 
-export interface SyncMessage {
-  type: 'SOS_UPDATED' | 'RESET';
-  sos: SosRequest | null;
-  sentAt: number;
-}
+export type SyncMessage =
+  | {
+      type: 'SOS_UPDATED';
+      sos: SosRequest | null;
+      sentAt: number;
+    }
+  | {
+      type: 'STATE_SYNC';
+      holders: Holder[];
+      stock: StockRecord[];
+      requester: RequesterProfile;
+      sentAt: number;
+    }
+  | {
+      type: 'RESET';
+      sos: null;
+      sentAt: number;
+    };
 
 const CHANNEL_NAME = 'partsos-junction2027-live-v1';
 

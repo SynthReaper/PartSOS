@@ -141,7 +141,7 @@ export function HolderConsole({
             When a nearby factory sends an SOS, only holders with verified matching or compatible stock receive an alert here. Raw stock sheets remain private until a holder physically confirms and claims.
           </p>
           <p className="muted">
-            Tip: Click <strong>Open Holder Tab (Live Sync)</strong> in the top bar to demonstrate real-time two-screen SOS broadcast across browser tabs with zero backend!
+            Tip: Click <strong>Holder Console ↗</strong> in the top bar to open a live-synced receiver tab for storekeepers.
           </p>
         </div>
       )}

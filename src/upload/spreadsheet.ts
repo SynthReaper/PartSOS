@@ -67,8 +67,8 @@ export function parseDelimitedText(text: string): string[][] {
 }
 
 /**
- * Zero-dependency browser-native .xlsx reader using ZIP End-of-Central-Directory +
- * Web Platform DecompressionStream('deflate-raw') + DOMParser.
+ * Inflate raw deflate stream using Web Platform DecompressionStream.
+ * Writes and reads concurrently to prevent backpressure deadlocks in browsers.
  */
 async function inflateRaw(compressed: Uint8Array): Promise<Uint8Array> {
   if (typeof DecompressionStream === 'undefined') {
@@ -78,31 +78,39 @@ async function inflateRaw(compressed: Uint8Array): Promise<Uint8Array> {
   }
   const stream = new DecompressionStream('deflate-raw');
   const writer = stream.writable.getWriter();
+  const reader = stream.readable.getReader();
   const safeCopy = new Uint8Array(compressed.byteLength);
   safeCopy.set(compressed);
-  await writer.write(safeCopy);
-  await writer.close();
 
-  const reader = stream.readable.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value) {
-      chunks.push(value);
-      total += value.byteLength;
-      if (total > 12 * 1024 * 1024) {
-        throw new Error('Decompressed XML exceeds safety cap (12 MB).');
+  const writePromise = (async () => {
+    await writer.write(safeCopy);
+    await writer.close();
+  })();
+
+  const readPromise = (async () => {
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        chunks.push(value);
+        total += value.byteLength;
+        if (total > 12 * 1024 * 1024) {
+          throw new Error('Decompressed XML exceeds safety cap (12 MB).');
+        }
       }
     }
-  }
-  const result = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    result.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
+    const result = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      result.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return result;
+  })();
+
+  const [, result] = await Promise.all([writePromise, readPromise]);
   return result;
 }
 
@@ -136,12 +144,13 @@ async function extractZipEntries(buffer: ArrayBuffer): Promise<Map<string, Uint8
     const commentLen = view.getUint16(cdOffset + 32, true);
     const localHeaderOffset = view.getUint32(cdOffset + 42, true);
 
-    const fileName = decoder.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + fileNameLen));
+    const rawName = decoder.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + fileNameLen));
+    const normalizedName = rawName.replace(/^\/+/, '').toLowerCase();
     cdOffset += 46 + fileNameLen + extraLen + commentLen;
 
     if (
-      fileName === 'xl/sharedStrings.xml' ||
-      fileName.startsWith('xl/worksheets/sheet')
+      normalizedName === 'xl/sharedstrings.xml' ||
+      normalizedName.startsWith('xl/worksheets/sheet')
     ) {
       const localNameLen = view.getUint16(localHeaderOffset + 26, true);
       const localExtraLen = view.getUint16(localHeaderOffset + 28, true);
@@ -149,9 +158,9 @@ async function extractZipEntries(buffer: ArrayBuffer): Promise<Map<string, Uint8
       const rawData = bytes.subarray(dataStart, dataStart + compressedSize);
 
       if (compressionMethod === 0) {
-        entries.set(fileName, rawData);
+        entries.set(normalizedName, rawData);
       } else if (compressionMethod === 8) {
-        entries.set(fileName, await inflateRaw(rawData));
+        entries.set(normalizedName, await inflateRaw(rawData));
       }
     }
   }
@@ -167,6 +176,19 @@ function colLettersToIndex(ref: string): number {
   return Math.max(0, idx - 1);
 }
 
+function getElements(root: Document | Element, localName: string): Element[] {
+  const nsList = root.getElementsByTagNameNS?.('*', localName);
+  if (nsList && nsList.length > 0) return Array.from(nsList);
+  return Array.from(root.getElementsByTagName(localName));
+}
+
+function excelSerialToIso(serial: number): string | null {
+  if (!Number.isFinite(serial) || serial < 30000 || serial > 70000) return null;
+  // Excel epoch: 1899-12-30 (accounting for Excel's 1900 leap-year bug)
+  const utcMs = Date.UTC(1899, 11, 30) + Math.floor(serial) * 86400000;
+  return new Date(utcMs).toISOString().slice(0, 10);
+}
+
 export async function parseXlsxArrayBuffer(buffer: ArrayBuffer): Promise<string[][]> {
   if (buffer.byteLength > MAX_UPLOAD_BYTES) {
     throw new Error('File exceeds 2 MB limit.');
@@ -176,12 +198,12 @@ export async function parseXlsxArrayBuffer(buffer: ArrayBuffer): Promise<string[
   const parser = new DOMParser();
 
   const sharedStrings: string[] = [];
-  const ssBytes = entries.get('xl/sharedStrings.xml');
+  const ssBytes = entries.get('xl/sharedstrings.xml');
   if (ssBytes) {
     const ssDoc = parser.parseFromString(decoder.decode(ssBytes), 'application/xml');
-    const siNodes = Array.from(ssDoc.getElementsByTagName('si'));
+    const siNodes = getElements(ssDoc, 'si');
     for (const si of siNodes) {
-      const tNodes = Array.from(si.getElementsByTagName('t'));
+      const tNodes = getElements(si, 't');
       sharedStrings.push(tNodes.map((n) => n.textContent ?? '').join(''));
     }
   }
@@ -195,11 +217,11 @@ export async function parseXlsxArrayBuffer(buffer: ArrayBuffer): Promise<string[
 
   const sheetXml = decoder.decode(entries.get(sheetKey)!);
   const sheetDoc = parser.parseFromString(sheetXml, 'application/xml');
-  const rowNodes = Array.from(sheetDoc.getElementsByTagName('row'));
+  const rowNodes = getElements(sheetDoc, 'row');
   const rows: string[][] = [];
 
   for (const rowNode of rowNodes) {
-    const cellNodes = Array.from(rowNode.getElementsByTagName('c'));
+    const cellNodes = getElements(rowNode, 'c');
     const rowArr: string[] = [];
     for (const cNode of cellNodes) {
       const ref = cNode.getAttribute('r') ?? '';
@@ -208,14 +230,19 @@ export async function parseXlsxArrayBuffer(buffer: ArrayBuffer): Promise<string[
       let value = '';
 
       if (cellType === 's') {
-        const vText = cNode.getElementsByTagName('v')[0]?.textContent ?? '';
+        const vText = getElements(cNode, 'v')[0]?.textContent ?? '';
         const ssIdx = parseInt(vText, 10);
         value = Number.isFinite(ssIdx) ? (sharedStrings[ssIdx] ?? '') : '';
       } else if (cellType === 'inlineStr') {
-        const tNodes = Array.from(cNode.getElementsByTagName('t'));
+        const tNodes = getElements(cNode, 't');
         value = tNodes.map((n) => n.textContent ?? '').join('');
+      } else if (cellType === 'str' || cellType === 'e') {
+        value = getElements(cNode, 'v')[0]?.textContent ?? '';
+      } else if (cellType === 'b') {
+        const bVal = getElements(cNode, 'v')[0]?.textContent ?? '';
+        value = bVal === '1' ? 'TRUE' : 'FALSE';
       } else {
-        value = cNode.getElementsByTagName('v')[0]?.textContent ?? '';
+        value = getElements(cNode, 'v')[0]?.textContent ?? '';
       }
 
       while (rowArr.length <= colIdx) rowArr.push('');
@@ -240,10 +267,10 @@ export function rowsToStockRecords(
   }
 
   const HEADER_REGEX =
-    /item|part|particular|desc|material|bearing|spare|name|qty|quantity|stock|nos|bin|rack|date|checked/i;
+    /item|part|particular|desc|material|bearing|spare|name|code|sku|qty|quantity|stock|nos|bin|rack|loc|date|checked|price|rate|mrp/i;
   let headerRowIdx = -1;
 
-  for (let i = 0; i < Math.min(8, rawRows.length); i++) {
+  for (let i = 0; i < Math.min(15, rawRows.length); i++) {
     const nonEmpty = rawRows[i].filter((c) => c.trim().length > 0);
     const headerHits = nonEmpty.filter((c) => HEADER_REGEX.test(c)).length;
     if (headerHits >= 2 || (nonEmpty.length === 1 && headerHits === 1 && i === 0)) {
@@ -258,15 +285,27 @@ export function rowsToStockRecords(
   let qtyCol = -1;
   let binCol = -1;
   let dateCol = -1;
+  let priceCol = -1;
 
   if (headerRowIdx >= 0) {
     skippedBannerRows = headerRowIdx;
     const headers = rawRows[headerRowIdx].map((h) => h.toLowerCase());
-    partCol = headers.findIndex((h) => /item|part|particular|desc|material|spare|name/.test(h));
+    partCol = headers.findIndex((h) =>
+      /item|part|particular|desc|material|spare|name|code|sku/.test(h),
+    );
     if (partCol < 0) partCol = 0;
-    qtyCol = headers.findIndex((h, idx) => idx !== partCol && /qty|quantity|stock|nos|bal|count/.test(h));
-    binCol = headers.findIndex((h, idx) => idx !== partCol && /bin|rack|loc|shelf|store/.test(h));
-    dateCol = headers.findIndex((h, idx) => idx !== partCol && /date|check|confirm|updated/.test(h));
+    qtyCol = headers.findIndex(
+      (h, idx) => idx !== partCol && /qty|quantity|stock|nos|bal|count/.test(h),
+    );
+    binCol = headers.findIndex(
+      (h, idx) => idx !== partCol && /bin|rack|loc|shelf|store/.test(h),
+    );
+    dateCol = headers.findIndex(
+      (h, idx) => idx !== partCol && /date|check|confirm|updated/.test(h),
+    );
+    priceCol = headers.findIndex(
+      (h, idx) => idx !== partCol && /price|rate|mrp|cost|value/.test(h),
+    );
     dataRows = rawRows.slice(headerRowIdx + 1);
   } else {
     const first = rawRows[0] ?? [];
@@ -285,6 +324,7 @@ export function rowsToStockRecords(
 
   const todayIso = new Date().toISOString().slice(0, 10);
   const records: StockRecord[] = [];
+  const batchId = Date.now().toString(36);
 
   dataRows.forEach((row, idx) => {
     const rawText = (row[partCol] ?? '').trim();
@@ -292,18 +332,27 @@ export function rowsToStockRecords(
     const qtyRaw = qtyCol >= 0 ? (row[qtyCol] ?? '').trim() : '';
     const parsedQty = qtyRaw ? parseInt(qtyRaw, 10) : NaN;
     const binLocation = binCol >= 0 && row[binCol] ? row[binCol].trim() : `Row-${idx + 1}`;
+
     const rawDate = dateCol >= 0 && row[dateCol] ? row[dateCol].trim() : '';
-    const lastConfirmed = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : todayIso;
+    let lastConfirmed = todayIso;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+      lastConfirmed = rawDate;
+    } else if (/^\d{5}(\.\d+)?$/.test(rawDate)) {
+      lastConfirmed = excelSerialToIso(parseFloat(rawDate)) ?? todayIso;
+    }
+
+    const priceRaw = priceCol >= 0 ? (row[priceCol] ?? '').replace(/[^0-9.]/g, '') : '';
+    const parsedPrice = priceRaw ? parseFloat(priceRaw) : NaN;
 
     records.push({
-      id: `${holderId}-imp-${Date.now()}-${idx}`,
+      id: `${holderId}-imp-${batchId}-${idx}`,
       holderId,
       rawText,
       parsed: parsePart(rawText),
       quantity: Number.isFinite(parsedQty) ? parsedQty : null,
       binLocation,
       lastConfirmed,
-      unitPriceInr: null,
+      unitPriceInr: Number.isFinite(parsedPrice) && parsedPrice > 0 ? parsedPrice : null,
       source: 'UPLOADED',
       pingStatus: 'IDLE',
     });

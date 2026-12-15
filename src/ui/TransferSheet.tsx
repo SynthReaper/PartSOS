@@ -94,7 +94,7 @@ export function TransferSheet({ sos, holder, stock }: TransferSheetProps) {
         </div>
 
         <p className="muted tiny-note">
-          Demo timing includes human button clicks; actual factory pickup depends on runner dispatch and gate clearance.
+          Measured clock reflects browser dispatch-to-hold time; actual pickup depends on runner transit and gate clearance.
         </p>
       </section>
 

@@ -10,14 +10,14 @@ export function EngineeringGuide() {
     <section className="panel">
       <div className="panel-header">
         <div>
-          <span className="step-kicker">ZERO AI · DETERMINISTIC RULES &amp; HONEST LIMITS</span>
+          <span className="step-kicker">STANDARDS &amp; COMPLIANCE · ENGINEERING REFERENCE</span>
           <h2>Engineering Rules, Per-Brand Suffix Maps &amp; Verification Boundaries</h2>
         </div>
       </div>
 
       <div className="guide-grid">
         <div className="guide-card">
-          <h3>Why Zero AI for Spare-Part Compatibility?</h3>
+          <h3>Deterministic Rule-Based Matching vs. Fuzzy Search</h3>
           <p>
             An LLM or pure fuzzy search sees <code>6205-2RS</code> and <code>6206-2RS</code> as 88% similar strings—or confuses <code>PNP</code> and <code>NPN</code> proximity sensors. In a factory, a hallucinated match stops a line twice or damages a PLC input.
           </p>
@@ -70,7 +70,7 @@ export function EngineeringGuide() {
           <ul>
             <li><strong>Phase 1 (5–10 units in Hingna MIDC):</strong> Onboard 2–3 local bearing/belt dealers as guaranteed supply + 5 SME plants as buyers with blind-stock privacy.</li>
             <li><strong>Phase 2 (Multi-cluster):</strong> Expand to Butibori MIDC &amp; MIHAN with WhatsApp stale-stock pings every 30 days.</li>
-            <li><strong>Known limits stated upfront:</strong> All demo factories/dealers shown here are synthetic placeholders; limiting speeds &amp; cage materials must be confirmed on OEM datasheets before fitting; zero external messaging API keys required (uses <code>wa.me</code> fallback + multi-tab <code>BroadcastChannel</code> live sync).</li>
+            <li><strong>Engineering &amp; sync scope:</strong> Limiting speeds and cage materials must be confirmed on OEM datasheets before fitting. Supports local browser storage, multi-tab <code>BroadcastChannel</code> sync, and <code>wa.me</code> click-to-chat dispatch.</li>
           </ul>
         </div>
       </div>
